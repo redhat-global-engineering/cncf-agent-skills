@@ -1,0 +1,8 @@
+{
+  "emissary-ingress": {
+    "filename_contains": {
+      "ambassador": ["incubation"]
+    },
+    "note": "Formerly Ambassador API Gateway (Ambassador). Incubation proposal merged in [cncf/toc#435](https://github.com/cncf/toc/pull/435) as `proposals/incubation/ambassadorapigateway.adoc`; copy on `main` is `projects/emissary-ingress/ambassadorapigateway.adoc`."
+  }
+}

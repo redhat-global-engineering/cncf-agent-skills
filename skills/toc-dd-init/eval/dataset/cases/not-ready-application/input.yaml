@@ -1,0 +1,4 @@
+# Synthetic test case — do not reference real cncf/toc issue numbers
+application_issue: "SYNTHETIC"
+test_mode: true
+expected_triage: "not-ready"

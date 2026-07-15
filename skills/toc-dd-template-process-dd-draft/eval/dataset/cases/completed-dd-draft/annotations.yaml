@@ -1,0 +1,11 @@
+description: >-
+  DD draft template improvement using a completed DD checklist.
+  Tests comparing Phase 4 to toc-dd-init fork workflow, populating
+  DD sections with evidence from application and inventory, and writing
+  findings to references/dd-template-process/dd-draft/.
+expected_sections:
+  - Application Process Principles
+  - Security
+  - Contributors and Community
+  - Ecosystem
+  - Engineering Principles

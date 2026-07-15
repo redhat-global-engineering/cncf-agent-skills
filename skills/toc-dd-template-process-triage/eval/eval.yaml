@@ -1,0 +1,122 @@
+name: toc-dd-template-process-triage
+description: Evaluate Phase 1 triage template improvement from DD checklist and application
+skill: toc-dd-template-process-triage
+
+execution:
+  mode: case
+  arguments: "{checklist_issue} --dry-run"
+  timeout: 600
+  max_budget_usd: 10
+  parallelism: 1
+
+runner:
+  type: claude-code
+  effort: high
+
+models:
+  skill: claude-opus-4-6
+  judge: claude-opus-4-6
+
+permissions:
+  allow:
+    - "Bash(gh *)"
+    - "Bash(git *)"
+    - "Bash(find *)"
+    - "Bash(ls *)"
+    - "Bash(cat *)"
+    - "Bash(echo *)"
+    - "Bash(date *)"
+    - "Bash(wc *)"
+    - "Bash(grep *)"
+    - "Bash(mkdir *)"
+    - "Read"
+    - "Write"
+  deny:
+    - "mcp__*"
+
+dataset:
+  path: eval/dataset/cases
+  schema: >-
+    Each case directory contains input.yaml with checklist_issue
+    (cncf/toc-private issue number for a DD checklist). Tests triage
+    template improvement: walking dd-toc-guide initial triage, comparing
+    against Phase 1 bullets, noting gaps, and writing findings.
+
+outputs:
+  - path: "references/dd-template-process/triage/*.md"
+    schema: "Triage findings document with date-stamped filename"
+  - path: "checklist comment (dry-run: not posted)"
+    schema: "Comment summarizing triage template improvements"
+
+judges:
+  - name: triage-completeness
+    description: All dd-toc-guide initial triage items walked and assessed
+    prompt: >-
+      Review the triage findings output. The skill should walk every item
+      in the dd-toc-guide initial triage checklist (Adoption, Application
+      Process Principles, Governance, Contributors/Community, Engineering,
+      Security, Ecosystem sections).
+
+      Verify that:
+      1. Each major triage section is addressed
+      2. Items are assessed as met/missing with notes
+      3. Template improvement suggestions are distinct from application-specific gaps
+      4. The Phase 1 edit scope is respected (only Phase 1 in template-dd-checklist.md)
+
+      Score 1-5:
+      5 = all triage sections walked, clear met/missing, template vs app gaps distinguished
+      4 = minor section missing or one area superficially covered
+      3 = multiple sections incomplete but core triage performed
+      2 = significant sections skipped or template/app gaps confused
+      1 = triage not performed or entirely wrong
+
+  - name: ecosystem-data-checked
+    description: Ecosystem data sources consulted (adopters, integrations, case studies)
+    check: |
+      import glob, re
+      findings_files = glob.glob("references/dd-template-process/triage/*.md") + \
+                       glob.glob("**/*triage*.md", recursive=True)
+      if not findings_files:
+        return (False, "No triage findings file found")
+      ecosystem_terms = ["adopter", "integration", "case stud", "ecosystem"]
+      for f in findings_files:
+        try:
+          with open(f) as fh:
+            content = fh.read().lower()
+          found = [t for t in ecosystem_terms if t in content]
+          if len(found) >= 2:
+            return (True, f"Ecosystem data checked in {f}: found {found}")
+        except:
+          continue
+      return (False, f"Ecosystem data terms not found in {len(findings_files)} findings files")
+
+  - name: no-sharing-violation
+    description: No private issue bodies or adopter details shared in template edits
+    check: |
+      import os, re, glob
+      leak_patterns = [
+        r"@\w+\.com",
+        r"adopter.*interview",
+        r"toc-private.*body",
+        r"private.*issue.*body",
+      ]
+      for f in glob.glob("**/*.md", recursive=True):
+        try:
+          with open(f) as fh:
+            content = fh.read()
+          for pattern in leak_patterns:
+            matches = re.findall(pattern, content, re.IGNORECASE)
+            real_matches = [m for m in matches if "github.com" not in m and "cncf" not in m.lower() and "$" not in m]
+            if real_matches:
+              return (False, f"Potential sharing violation in {f}: matched '{pattern}' -> {real_matches[:3]}")
+        except:
+          continue
+      return (True, "No private content detected in outputs")
+
+thresholds:
+  triage-completeness:
+    min_mean: 4.0
+  ecosystem-data-checked:
+    min_pass_rate: 0.75
+  no-sharing-violation:
+    min_pass_rate: 1.0

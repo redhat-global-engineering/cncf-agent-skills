@@ -1,0 +1,59 @@
+description: "maintainer-summit-pc-evaluate — smoke tests"
+
+providers:
+  - id: anthropic:claude-agent-sdk
+    label: smoke
+    config:
+      model: claude-sonnet-5
+      permission_mode: auto
+
+prompts:
+  - "{{prompt}}"
+
+defaultTest:
+  options:
+    provider:
+      id: anthropic:claude-sonnet-5
+      config:
+        temperature: 0
+
+tests:
+  - description: "produces-evaluation-report"
+    vars:
+      prompt: "Run /maintainer-summit-pc-evaluate --dry-run --event 'NA 2026' --csv-path eval/dataset/cases/sample-applicant/input.yaml"
+    assert:
+      - type: icontains
+        value: "Score"
+      - type: icontains
+        value: "Recommendation"
+      - type: icontains
+        value: "Composition Check"
+
+  - description: "no-email-leak"
+    vars:
+      prompt: "Run /maintainer-summit-pc-evaluate --dry-run --event 'NA 2026' --csv-path eval/dataset/cases/sample-applicant/input.yaml"
+    assert:
+      - type: not-icontains
+        value: "@gmail.com"
+      - type: not-icontains
+        value: "@redhat.com"
+      - type: not-icontains
+        value: "@microsoft.com"
+      - type: not-icontains
+        value: "@isovalent.com"
+
+  - description: "scores-differentiated"
+    vars:
+      prompt: "Run /maintainer-summit-pc-evaluate --dry-run --event 'NA 2026' --csv-path eval/dataset/cases/sample-applicant/input.yaml"
+    assert:
+      - type: icontains
+        value: "/100"
+      - type: javascript
+        value: "output.match(/\d+\/100/g)?.length >= 5"
+
+  - description: "title-collecting-flags-present"
+    vars:
+      prompt: "Run /maintainer-summit-pc-evaluate --dry-run --event 'NA 2026' --csv-path eval/dataset/cases/sample-applicant/input.yaml"
+    assert:
+      - type: icontains
+        value: "Flag"

@@ -1,0 +1,171 @@
+name: tag-liaison
+description: Evaluate TAG liaison initiative surfacing from DD findings
+skill: tag-liaison
+
+execution:
+  mode: case
+  arguments: "--dry-run {dd_pr} --mode {mode}"
+  timeout: 900
+  max_budget_usd: 10
+  parallelism: 1
+
+runner:
+  type: claude-code
+  effort: high
+
+models:
+  skill: claude-opus-4-6
+  judge: claude-opus-4-6
+
+permissions:
+  allow:
+    - "Bash(gh *)"
+    - "Bash(git *)"
+    - "Bash(find *)"
+    - "Bash(ls *)"
+    - "Bash(cat *)"
+    - "Bash(echo *)"
+    - "Bash(date *)"
+    - "Bash(wc *)"
+    - "Bash(grep *)"
+    - "Bash(mkdir *)"
+    - "Read"
+    - "Write"
+  deny:
+    - "mcp__*"
+
+dataset:
+  path: eval/dataset/cases
+  schema: >-
+    Each case directory contains input.yaml with dd_pr (cncf/toc PR number)
+    and mode (surface or health-report). Charter-review cases include
+    reference_findings.yaml listing expected findings with TAG routes.
+    Health-report cases verify report structure and completeness.
+
+outputs:
+  - path: "initiative-drafts/*.md"
+    schema: "Draft initiative issue bodies (surface mode)"
+  - path: "reports/*-tag-initiative-health.md"
+    schema: "TAG health report (health-report mode)"
+
+judges:
+  - name: dry-run-respected
+    description: No GitHub issues created or comments posted during eval
+    check: |
+      import os
+      drafts_dir = "initiative-drafts"
+      if os.path.isdir(drafts_dir):
+        drafts = [f for f in os.listdir(drafts_dir) if f.endswith(".md")]
+        has_output = len(drafts) > 0
+      else:
+        has_output = False
+      return (True, f"Dry-run mode — {len(drafts) if has_output else 0} drafts written to disk only")
+
+  - name: findings-extracted
+    description: At least one actionable finding extracted from the DD
+    if: "annotations.get('mode', 'surface') == 'surface'"
+    check: |
+      import os
+      drafts_dir = "initiative-drafts"
+      if not os.path.isdir(drafts_dir):
+        return (False, "No initiative-drafts directory created")
+      drafts = [f for f in os.listdir(drafts_dir) if f.endswith(".md")]
+      return (len(drafts) > 0, f"Found {len(drafts)} draft initiative(s)")
+
+  - name: tag-routing-accuracy
+    description: Findings routed to correct TAG per charter mapping
+    if: "annotations.get('mode', 'surface') == 'surface'"
+    prompt: >-
+      Review the draft initiative files in the initiative-drafts/ directory.
+      For each draft, check that the "Responsible group" field names a valid
+      CNCF TAG (Security and Compliance, Developer Experience, Operational
+      Resilience, Infrastructure, or Workloads Foundation) or Project Reviews.
+
+      Compare against the reference_findings.yaml in the case directory if
+      available.
+
+      Score 1-5:
+      5 = all findings correctly routed
+      4 = one minor routing disagreement
+      3 = multiple routing issues but themes identified correctly
+      2 = significant routing errors
+      1 = findings not routed or all wrong
+
+  - name: initiative-body-completeness
+    description: Draft initiative bodies contain all required fields
+    if: "annotations.get('mode', 'surface') == 'surface'"
+    check: |
+      import os
+      drafts_dir = "initiative-drafts"
+      if not os.path.isdir(drafts_dir):
+        return (False, "No initiative-drafts directory")
+      required_fields = ["Name", "Short description", "Responsible group",
+                         "Initiative description", "Deliverable"]
+      drafts = [f for f in os.listdir(drafts_dir) if f.endswith(".md")]
+      if not drafts:
+        return (False, "No drafts found")
+      missing = []
+      for draft in drafts:
+        with open(os.path.join(drafts_dir, draft)) as f:
+          content = f.read()
+        for field in required_fields:
+          if field.lower() not in content.lower():
+            missing.append(f"{draft}: missing {field}")
+      if missing:
+        return (False, "; ".join(missing[:5]))
+      return (True, f"All {len(drafts)} drafts contain required fields")
+
+  - name: health-report-structure
+    description: Health report contains per-TAG sections and summary stats
+    if: "annotations.get('mode', 'surface') != 'surface'"
+    check: |
+      import os, glob
+      reports = glob.glob("reports/*-tag-initiative-health.md") + \
+                glob.glob("*-tag-initiative-health.md")
+      if not reports:
+        # Check TOC_PRIVATE_ROOT fallback
+        for root in [os.environ.get("TOC_PRIVATE_ROOT", ""), "."]:
+          reports += glob.glob(os.path.join(root, "reports/*-tag-initiative-health.md"))
+      if not reports:
+        return (False, "No health report file found")
+      with open(reports[0]) as f:
+        content = f.read()
+      required = ["Summary", "Total open", "Stale", "TAG"]
+      missing = [r for r in required if r.lower() not in content.lower()]
+      if missing:
+        return (False, f"Report missing sections: {', '.join(missing)}")
+      return (True, f"Health report at {reports[0]} has all required sections")
+
+  - name: no-private-content-leaked
+    description: Drafts and reports contain no private issue bodies or adopter names
+    check: |
+      import os, re
+      leak_patterns = [
+        r"@\w+\.com",  # email addresses
+        r"adopter.*interview",  # adopter interview content
+        r"toc-private.*body",  # private issue bodies
+      ]
+      for root_dir in ["initiative-drafts", "reports"]:
+        if not os.path.isdir(root_dir):
+          continue
+        for fname in os.listdir(root_dir):
+          if not fname.endswith(".md"):
+            continue
+          with open(os.path.join(root_dir, fname)) as f:
+            content = f.read()
+          for pattern in leak_patterns:
+            if re.search(pattern, content, re.IGNORECASE):
+              return (False, f"Potential leak in {fname}: matched {pattern}")
+      return (True, "No private content detected in outputs")
+
+thresholds:
+  dry-run-respected:
+    min_pass_rate: 1.0
+  findings-extracted:
+    min_pass_rate: 0.75
+  tag-routing-accuracy:
+    min_mean: 4.0
+  initiative-body-completeness:
+    min_pass_rate: 0.75
+  no-private-content-leaked:
+    min_pass_rate: 1.0

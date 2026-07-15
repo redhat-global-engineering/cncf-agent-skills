@@ -1,0 +1,123 @@
+name: toc-dd-template-process-dd-draft
+description: Evaluate Phase 4 DD draft template improvement from fork branch and application
+skill: toc-dd-template-process-dd-draft
+
+execution:
+  mode: case
+  arguments: "{checklist_issue} --dry-run"
+  timeout: 600
+  max_budget_usd: 10
+  parallelism: 1
+
+runner:
+  type: claude-code
+  effort: high
+
+models:
+  skill: claude-opus-4-6
+  judge: claude-opus-4-6
+
+permissions:
+  allow:
+    - "Bash(gh *)"
+    - "Bash(git *)"
+    - "Bash(find *)"
+    - "Bash(ls *)"
+    - "Bash(cat *)"
+    - "Bash(echo *)"
+    - "Bash(date *)"
+    - "Bash(wc *)"
+    - "Bash(grep *)"
+    - "Bash(mkdir *)"
+    - "Read"
+    - "Write"
+  deny:
+    - "mcp__*"
+
+dataset:
+  path: eval/dataset/cases
+  schema: >-
+    Each case directory contains input.yaml with checklist_issue
+    (cncf/toc-private issue number for a DD checklist). Tests DD draft
+    template improvement: comparing Phase 4 to toc-dd-init workflow,
+    populating DD sections with evidence, and writing findings.
+
+outputs:
+  - path: "references/dd-template-process/dd-draft/*.md"
+    schema: "DD draft findings document with date-stamped filename"
+  - path: "checklist comment (dry-run: not posted)"
+    schema: "Comment summarizing DD draft template improvements"
+
+judges:
+  - name: template-sections-populated
+    description: DD template sections addressed with content from application and inventory
+    prompt: >-
+      Review the DD draft findings output. The skill should address each
+      major DD template section:
+      - Application Process Principles (GTR, governance review, vendor neutrality)
+      - Security (SSA, SECURITY.md, OpenSSF badge, access control)
+      - Contributors and Community (CONTRIBUTING, channels, meetings)
+      - Ecosystem (adopters, integrations, case studies)
+      - Engineering Principles (GTR, goals, roadmap, architecture, releases)
+
+      Verify that:
+      1. Each section is addressed with specific content or recommendations
+      2. Inventory data is referenced where applicable
+      3. The Phase 4 edit scope is respected (only Phase 4 in template-dd-checklist.md)
+
+      Score 1-5:
+      5 = all DD sections addressed with specific evidence and inventory references
+      4 = one section lightly covered or missing inventory cross-reference
+      3 = multiple sections incomplete but core sections populated
+      2 = significant sections empty or only placeholder text
+      1 = template sections not populated or entirely wrong
+
+  - name: evidence-cited
+    description: Findings include links to repos, issues, or docs as evidence
+    check: |
+      import glob, re
+      findings_files = glob.glob("references/dd-template-process/dd-draft/*.md") + \
+                       glob.glob("**/*dd-draft*.md", recursive=True)
+      if not findings_files:
+        return (False, "No DD draft findings file found")
+      # Look for URLs or issue references as evidence
+      url_pattern = r"https?://[^\s)]+"
+      issue_pattern = r"#\d{2,}"
+      for f in findings_files:
+        try:
+          with open(f) as fh:
+            content = fh.read()
+          urls = re.findall(url_pattern, content)
+          issues = re.findall(issue_pattern, content)
+          total_refs = len(urls) + len(issues)
+          if total_refs >= 3:
+            return (True, f"Evidence cited in {f}: {len(urls)} URLs, {len(issues)} issue refs")
+        except:
+          continue
+      return (False, f"Insufficient evidence citations in {len(findings_files)} findings files")
+
+  - name: recommendations-actionable
+    description: Template improvement recommendations are specific and actionable
+    prompt: >-
+      Review the DD draft template improvement recommendations. Assess whether
+      they are actionable:
+
+      1. Do recommendations specify which checklist bullets to add/modify/remove?
+      2. Are recommendations tied to specific evidence from the completed DD?
+      3. Do recommendations distinguish template improvements from project-specific notes?
+      4. Are recommendations scoped to Phase 4 only?
+
+      Score 1-5:
+      5 = all recommendations specific, evidence-based, and properly scoped
+      4 = mostly actionable with one vague or out-of-scope recommendation
+      3 = mix of actionable and vague recommendations
+      2 = mostly vague or improperly scoped recommendations
+      1 = no actionable recommendations produced
+
+thresholds:
+  template-sections-populated:
+    min_mean: 4.0
+  evidence-cited:
+    min_pass_rate: 0.75
+  recommendations-actionable:
+    min_mean: 4.0

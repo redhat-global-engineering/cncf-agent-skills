@@ -1,0 +1,5 @@
+# Synthetic test case — do not reference real cncf/toc issue numbers
+# Use a dedicated test repo (e.g., angellk/toc-private with Issues enabled)
+# or mock the gh api responses
+application_issue: "SYNTHETIC"
+test_mode: true

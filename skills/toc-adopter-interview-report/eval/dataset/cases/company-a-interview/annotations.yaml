@@ -1,0 +1,10 @@
+description: >-
+  CompanyA adopter interview for ProjectD. Uses existing comparison-test
+  materials (meeting notes + raw transcript in Chinese). Anonymization
+  requested — report should use CompanyA/PersonA placeholders, not real
+  names. Baseline output available at comparison-test/output_baseline/
+  for quality comparison.
+baseline_report: "comparison-test/output_baseline/1_Adopter_Interview_-_CompanyA_final.md"
+expected_question_count: 17
+anonymization_required: true
+source_language: "zh"

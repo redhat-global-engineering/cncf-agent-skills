@@ -1,0 +1,3 @@
+# Synthetic test case — do not reference real toc-private issue numbers
+checklist_issue: "SYNTHETIC"
+test_mode: true

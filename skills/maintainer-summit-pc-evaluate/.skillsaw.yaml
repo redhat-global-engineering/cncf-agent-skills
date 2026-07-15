@@ -1,0 +1,71 @@
+# skillsaw configuration for maintainer-summit-pc-evaluate
+# https://github.com/stbenjam/skillsaw
+
+version: "0.14.0"
+strict: true
+
+rules:
+  agentskill-valid:
+    enabled: true
+    severity: error
+
+  agentskill-name:
+    enabled: true
+    severity: error
+
+  agentskill-description:
+    enabled: true
+    severity: warning
+
+  agentskill-evals-required:
+    enabled: true
+    severity: warning
+
+  context-budget:
+    enabled: true
+    severity: warning
+    limits:
+      skill:
+        warn: 4500
+        error: 8000
+
+  content-embedded-secrets:
+    enabled: true
+    severity: error
+
+  content-weak-language:
+    enabled: true
+    severity: warning
+
+  content-tautological:
+    enabled: true
+    severity: warning
+
+  content-critical-position:
+    enabled: true
+    severity: warning
+    min-lines: 50
+
+  content-broken-internal-reference:
+    enabled: true
+    severity: error
+
+  content-negative-only:
+    enabled: true
+    severity: warning
+
+  content-placeholder-text:
+    enabled: true
+    severity: warning
+
+  promptfoo-valid:
+    enabled: true
+    severity: error
+
+  instruction-file-valid:
+    enabled: true
+    severity: warning
+
+  instruction-imports-valid:
+    enabled: true
+    severity: warning

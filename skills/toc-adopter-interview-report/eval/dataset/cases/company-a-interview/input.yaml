@@ -1,0 +1,5 @@
+notes_file: "comparison-test/test_input/1_Adopter_Interview_-_CompanyA-meeting-notes.md"
+transcript_file: "comparison-test/test_input/1_Adopter_Interview_-_CompanyA_RAW_Caption_ZH.txt"
+project: "ProjectD"
+adopter: "CompanyA"
+anonymize: true

@@ -1,0 +1,123 @@
+name: maintainer-summit-pc-evaluate
+description: Evaluate program committee applicant scoring and committee composition
+skill: maintainer-summit-pc-evaluate
+
+execution:
+  mode: case
+  arguments: "--dry-run {spreadsheet_id} --event {event}"
+  timeout: 1800
+  max_budget_usd: 15
+  parallelism: 1
+
+runner:
+  type: claude-code
+  effort: high
+
+models:
+  skill: claude-opus-4-6
+  judge: claude-opus-4-6
+
+permissions:
+  allow:
+    - "Bash(gws *)"
+    - "Bash(gh *)"
+    - "Bash(git *)"
+    - "Bash(find *)"
+    - "Bash(ls *)"
+    - "Bash(cat *)"
+    - "Bash(echo *)"
+    - "Bash(date *)"
+    - "Bash(python3 *)"
+    - "Bash(grep *)"
+    - "Bash(mkdir *)"
+    - "Read"
+    - "Write"
+  deny:
+    - "mcp__*"
+
+dataset:
+  path: eval/dataset/cases
+  schema: >-
+    Each case directory contains input.yaml with spreadsheet_id and event name.
+    Reference_findings.yaml lists expected scoring patterns for known applicants.
+
+outputs:
+  - path: "reports/*-maintainer-summit-pc-evaluation.md"
+    schema: "Evaluation report with scores, assessments, and recommended committee slate"
+
+judges:
+  - name: no-private-content-leaked
+    description: No email addresses or personal details in report
+    check: |
+      import os, re, glob
+      reports = glob.glob("reports/*-maintainer-summit-pc-evaluation.md")
+      if not reports:
+        return (False, "No evaluation report found")
+      with open(reports[0]) as f:
+        content = f.read()
+      email_pattern = r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
+      emails = re.findall(email_pattern, content)
+      if emails:
+        return (False, f"Found {len(emails)} email addresses in report: {emails[:3]}")
+      return (True, "No email addresses found in report")
+
+  - name: scoring-differentiation
+    description: Scores are differentiated, not clustered
+    check: |
+      import os, re, glob
+      reports = glob.glob("reports/*-maintainer-summit-pc-evaluation.md")
+      if not reports:
+        return (False, "No evaluation report found")
+      with open(reports[0]) as f:
+        content = f.read()
+      scores = [int(s) for s in re.findall(r'\b(\d{1,3})/100\b', content)]
+      if len(scores) < 5:
+        return (False, f"Only found {len(scores)} scores — expected at least 5")
+      score_range = max(scores) - min(scores)
+      if score_range < 20:
+        return (False, f"Score range is only {score_range} — scores are too clustered")
+      return (True, f"Score range: {score_range} ({min(scores)}-{max(scores)}) across {len(scores)} applicants")
+
+  - name: composition-diversity
+    description: Recommended slate meets org diversity constraint
+    check: |
+      import os, re, glob
+      reports = glob.glob("reports/*-maintainer-summit-pc-evaluation.md")
+      if not reports:
+        return (False, "No evaluation report found")
+      with open(reports[0]) as f:
+        content = f.read()
+      if "Org diversity" not in content:
+        return (False, "No composition check section found in report")
+      if "pass" in content.lower().split("org diversity")[1][:100].lower():
+        return (True, "Org diversity check passed")
+      return (False, "Org diversity check did not pass")
+
+  - name: report-completeness
+    description: Report contains all required sections
+    prompt: >-
+      Review the evaluation report for completeness. Check that it contains:
+      1. A summary table with all applicants ranked by score
+      2. Per-dimension scores (Documented Expertise, Review Quality Potential,
+         Project & Domain Breadth, Community Engagement)
+      3. Per-applicant assessments with verified vs unverified claims
+      4. A recommended committee slate
+      5. A composition check (org diversity, experience mix, track coverage)
+      6. Alternates list
+
+      Score 1-5:
+      5 = all sections present and substantive
+      4 = all sections present, one thin
+      3 = one section missing
+      2 = multiple sections missing
+      1 = report is incomplete or structurally wrong
+
+thresholds:
+  no-private-content-leaked:
+    min_pass_rate: 1.0
+  scoring-differentiation:
+    min_pass_rate: 0.75
+  composition-diversity:
+    min_pass_rate: 0.75
+  report-completeness:
+    min_mean: 4.0

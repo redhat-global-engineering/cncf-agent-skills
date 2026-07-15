@@ -1,0 +1,4 @@
+mode: surface
+description: >-
+  Charter review case using HAMi incubation DD (PR #2198, merged 2026-07-02).
+  Tests finding extraction and TAG routing from a real merged DD.

@@ -1,0 +1,13 @@
+description: >-
+  Triage template improvement using a completed DD checklist.
+  Tests walking dd-toc-guide initial triage, comparing Phase 1 bullets
+  against guide requirements, identifying template gaps vs application-specific
+  gaps, and writing findings to references/dd-template-process/triage/.
+expected_sections:
+  - Adoption
+  - Application Process Principles
+  - Governance and maintainers
+  - Contributors and community
+  - Engineering
+  - Security
+  - Ecosystem

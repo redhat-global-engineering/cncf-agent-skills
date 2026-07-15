@@ -1,0 +1,125 @@
+# GitHub Actions workflow for automated TAG liaison initiative surfacing.
+# Deploy to: cncf/toc/.github/workflows/tag-liaison.yml
+#
+# Triggers:
+#   1. DD PR merge — extracts findings and opens initiative issues
+#   2. Monthly schedule — generates TAG initiative health report
+#   3. Manual dispatch — reruns, batch catchup, dry-run previews
+
+name: TAG Liaison — Surface DD Findings as Initiatives
+
+on:
+  pull_request:
+    types: [closed]
+
+  schedule:
+    # Monthly health report — 1st of each month at 09:00 UTC
+    - cron: '0 9 1 * *'
+
+  workflow_dispatch:
+    inputs:
+      dd_pr:
+        description: 'DD PR number (leave blank for health-report mode)'
+        required: false
+        type: string
+      mode:
+        description: 'Mode: surface or health-report'
+        required: true
+        default: 'surface'
+        type: choice
+        options:
+          - surface
+          - health-report
+      dry_run:
+        description: 'Dry run (preview without opening issues)'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  surface-findings:
+    # Run on DD PR merge OR manual dispatch in surface mode
+    if: >-
+      (github.event_name == 'pull_request'
+       && github.event.pull_request.merged == true
+       && contains(github.event.pull_request.labels.*.name, 'kind/dd'))
+      || (github.event_name == 'workflow_dispatch'
+          && github.event.inputs.mode == 'surface')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Determine PR number
+        id: pr
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "number=${{ github.event.inputs.dd_pr }}" >> "$GITHUB_OUTPUT"
+            echo "dry_run=${{ github.event.inputs.dry_run }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate PR number
+        if: steps.pr.outputs.number == ''
+        run: |
+          echo "::error::No DD PR number provided. For surface mode, provide a PR number."
+          exit 1
+
+      - name: Checkout toc-private (skill source)
+        uses: actions/checkout@v4
+        with:
+          repository: cncf/toc-private
+          token: ${{ secrets.TOC_PRIVATE_TOKEN }}
+          path: toc-private
+
+      - name: Run tag-liaison skill
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DD_PR: ${{ steps.pr.outputs.number }}
+          DRY_RUN: ${{ steps.pr.outputs.dry_run }}
+        run: |
+          echo "Running tag-liaison surface mode for PR #$DD_PR (dry_run=$DRY_RUN)"
+
+          # The skill is designed for agent invocation. In CI, we call it
+          # via claude-code headless mode. The skill procedure in SKILL.md
+          # is the source of truth — this workflow is the trigger mechanism.
+          #
+          # TODO: Replace with claude-code CLI invocation once headless
+          # CI runner is available:
+          #   claude-code --skill tag-liaison --args "dd_pr=$DD_PR mode=surface dry_run=$DRY_RUN"
+          #
+          # For now, this workflow validates the trigger conditions and
+          # logs the event. The TOC chair runs the skill manually after
+          # receiving the workflow notification.
+
+          echo "::notice::DD PR #$DD_PR merged with kind/dd label. Run @tag-liaison to surface findings."
+
+  health-report:
+    # Run on monthly schedule OR manual dispatch in health-report mode
+    if: >-
+      github.event_name == 'schedule'
+      || (github.event_name == 'workflow_dispatch'
+          && github.event.inputs.mode == 'health-report')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: read
+    steps:
+      - name: Checkout toc-private (skill source)
+        uses: actions/checkout@v4
+        with:
+          repository: cncf/toc-private
+          token: ${{ secrets.TOC_PRIVATE_TOKEN }}
+          path: toc-private
+
+      - name: Run tag-liaison health report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Running tag-liaison health-report mode"
+
+          # TODO: Replace with claude-code CLI invocation:
+          #   claude-code --skill tag-liaison --args "mode=health-report"
+
+          echo "::notice::Monthly TAG initiative health report due. Run @tag-liaison --mode health-report."

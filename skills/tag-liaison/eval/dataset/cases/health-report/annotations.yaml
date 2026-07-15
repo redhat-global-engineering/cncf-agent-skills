@@ -1,0 +1,4 @@
+mode: health-report
+description: >-
+  Health report case — scans all open TAG initiatives and produces a
+  per-TAG activity summary. Tests report structure and completeness.

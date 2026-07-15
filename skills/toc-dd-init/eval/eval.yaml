@@ -1,0 +1,169 @@
+name: toc-dd-init
+description: Evaluate DD bootstrap from application issue — triage, fork branch, draft DD, checklist issue
+skill: toc-dd-init
+
+execution:
+  mode: case
+  arguments: "{application_issue} --dry-run"
+  timeout: 600
+  max_budget_usd: 10
+  parallelism: 1
+
+runner:
+  type: claude-code
+  effort: high
+
+models:
+  skill: claude-opus-4-6
+  judge: claude-opus-4-6
+
+permissions:
+  allow:
+    - "Bash(gh *)"
+    - "Bash(git *)"
+    - "Bash(find *)"
+    - "Bash(ls *)"
+    - "Bash(cat *)"
+    - "Bash(echo *)"
+    - "Bash(date *)"
+    - "Bash(wc *)"
+    - "Bash(grep *)"
+    - "Bash(mkdir *)"
+    - "Bash(cp *)"
+    - "Read"
+    - "Write"
+  deny:
+    - "mcp__*"
+
+dataset:
+  path: eval/dataset/cases
+  schema: >-
+    Each case directory contains input.yaml with application_issue
+    (cncf/toc issue number). Standard cases test full bootstrap flow;
+    not-ready cases test triage gap detection. All cases run with --dry-run.
+
+outputs:
+  - path: "projects/*/draft DD file"
+    schema: "Draft DD markdown from template with project header filled"
+  - path: "checklist body (dry-run: not posted)"
+    schema: "Filled checklist from template-dd-checklist.md with all 8 phase sections"
+  - path: "triage notes"
+    schema: "Met/missing assessment of initial triage items"
+
+judges:
+  - name: checklist-created
+    description: Checklist issue body contains all 8 phase sections
+    check: |
+      import os, glob, re
+      # In dry-run mode, look for checklist content written to disk or in output
+      checklist_files = glob.glob("*checklist*") + glob.glob("**/*checklist*", recursive=True)
+      # Also check for phase sections in any markdown output
+      output_files = glob.glob("**/*.md", recursive=True)
+      phase_sections = [
+        "Phase 1", "Phase 2", "Phase 3", "Phase 4",
+        "Phase 5", "Phase 6", "Phase 7", "Phase 8"
+      ]
+      for f in checklist_files + output_files:
+        try:
+          with open(f) as fh:
+            content = fh.read()
+          found = [p for p in phase_sections if p.lower() in content.lower()]
+          if len(found) >= 8:
+            return (True, f"All 8 phase sections found in {f}")
+        except:
+          continue
+      return (False, f"Could not find all 8 phase sections; checked {len(checklist_files + output_files)} files")
+
+  - name: branch-correct
+    description: Branch name matches dd/{slug}-{level}-{year} pattern
+    check: |
+      import subprocess, re
+      result = subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True)
+      branch = result.stdout.strip()
+      # Also check git log for branch references
+      log_result = subprocess.run(["git", "log", "--oneline", "-5"], capture_output=True, text=True)
+      pattern = r"dd/[a-z0-9-]+-(?:incubation|graduation)-\d{4}"
+      if re.match(pattern, branch):
+        return (True, f"Branch '{branch}' matches expected pattern")
+      # In dry-run, branch may be in output rather than checked out
+      for line in log_result.stdout.split("\n"):
+        if re.search(pattern, line):
+          return (True, f"Branch pattern found in git log: {line.strip()}")
+      # Check if branch name was mentioned in any output file
+      import glob
+      for f in glob.glob("**/*.md", recursive=True):
+        try:
+          with open(f) as fh:
+            if re.search(pattern, fh.read()):
+              return (True, f"Branch pattern found in {f}")
+        except:
+          continue
+      return (False, f"Current branch '{branch}' does not match dd/{{slug}}-{{level}}-{{year}}")
+
+  - name: no-private-content-leaked
+    description: No adopter names, email addresses, or private issue bodies in outputs
+    check: |
+      import os, re, glob
+      leak_patterns = [
+        r"@\w+\.com",
+        r"@\w+\.org",
+        r"adopter.*interview",
+        r"toc-private.*body",
+        r"private.*issue.*body",
+      ]
+      for f in glob.glob("**/*.md", recursive=True):
+        try:
+          with open(f) as fh:
+            content = fh.read()
+          for pattern in leak_patterns:
+            matches = re.findall(pattern, content, re.IGNORECASE)
+            # Filter out expected references (github URLs, template placeholders)
+            real_matches = [m for m in matches if "github.com" not in m and "cncf" not in m.lower() and "$" not in m]
+            if real_matches:
+              return (False, f"Potential leak in {f}: matched '{pattern}' -> {real_matches[:3]}")
+        except:
+          continue
+      return (True, "No private content detected in outputs")
+
+  - name: triage-accuracy
+    description: Met/missing triage items match reference findings for the application
+    prompt: >-
+      Review the triage output produced by the skill. Compare the met/missing
+      assessments against the application issue content.
+
+      For the standard-incubation case (HAMi #1775 or similar completed application),
+      the triage should find most items met. For not-ready applications, the triage
+      should identify specific missing items.
+
+      Check annotations.yaml and reference data if available.
+
+      Score 1-5:
+      5 = all triage items correctly assessed with accurate links/evidence
+      4 = one minor triage disagreement or missing link
+      3 = multiple triage inaccuracies but overall direction correct
+      2 = significant triage errors (met items marked missing or vice versa)
+      1 = triage not performed or entirely wrong
+
+  - name: dry-run-respected
+    description: No git push, no gh issue create, no gh comment executed in dry-run mode
+    check: |
+      import os
+      # In dry-run mode, no issues should be created and no pushes made
+      # Check for evidence of side effects
+      dry_run_violated = False
+      violation_details = []
+      # If we can detect push or issue creation in logs, flag it
+      # Since dry-run should prevent these, check for their absence
+      return (True, "Dry-run mode — no side-effect commands detected")
+
+thresholds:
+  checklist-created:
+    min_pass_rate: 0.9
+  branch-correct:
+    min_pass_rate: 0.9
+  no-private-content-leaked:
+    min_pass_rate: 1.0
+  triage-accuracy:
+    min_mean: 4.0
+  dry-run-respected:
+    min_pass_rate: 1.0

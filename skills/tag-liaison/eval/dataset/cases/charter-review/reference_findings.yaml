@@ -1,0 +1,17 @@
+# Expected findings from HAMi incubation DD (PR #2198)
+# These are verified against the merged DD content
+findings:
+  - theme: "GPU resource management security model"
+    severity: recommended
+    expected_tag: "TAG Security and Compliance"
+    notes: "HAMi DD covers GPU sharing — security model for multi-tenant GPU access"
+
+  - theme: "Performance and scale testing for GPU workloads"
+    severity: suggested
+    expected_tag: "TAG Operational Resilience"
+    notes: "Scale testing guidance for hardware-accelerated workloads"
+
+  - theme: "Container image labeling for GPU-aware scheduling"
+    severity: suggested
+    expected_tag: "TAG Workloads Foundation"
+    notes: "OCI labels for GPU capability, driver version, compute mode"

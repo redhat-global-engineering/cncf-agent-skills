@@ -1,0 +1,7 @@
+level: incubation
+description: >-
+  Meshery incubation application (cncf/toc#1386). Earlier application that
+  may have triage gaps — tests not-ready detection path: triage identifies
+  missing items, no fork branch created, gap comment drafted.
+expected_triage: not-ready
+expected_slug: meshery

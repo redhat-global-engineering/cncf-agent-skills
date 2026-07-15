@@ -1,0 +1,338 @@
+/**
+ * @theme cncf-slides
+ * @author CNCF TOC
+ * @description CNCF theme matching official Google Slides template
+ * @url https://github.com/cncf/toc/tree/main/skills/marp-presentation
+ */
+
+@import 'default';
+
+/* Google Slides Template uses Montserrat font
+ * Source: https://fonts.google.com/specimen/Montserrat
+ */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
+
+/* CNCF Official Brand Colors
+ * Source: https://www.cncf.io/brand-guidelines/
+ */
+:root {
+  /* Primary CNCF Colors */
+  --cncf-blue: #0086FF;           /* PANTONE 285C - Primary brand color */
+  --cncf-black: #000000;          /* PANTONE BLACK C - Primary text */
+
+  /* Secondary CNCF Colors */
+  --cncf-turquoise: #93EAFF;      /* PANTONE 2995C - Accent/highlight */
+  --cncf-cyan: #00D0FF;           /* Gradient color */
+  --cncf-pink: #D62293;           /* PANTONE 213C - Vibrant accent */
+  --cncf-stone: #E5E5E5;          /* PANTONE WARM GREY 1C - Neutral */
+  --cncf-cloud-white: #FFFFFF;    /* Cloud white */
+
+  /* Extended Neutral Palette */
+  --cncf-dark-gray: #263238;      /* Dark text */
+  --cncf-gray: #455A64;           /* Medium text */
+  --cncf-medium-gray: #607D8B;    /* Light text */
+  --cncf-light-gray: #CFD8DC;     /* Borders */
+
+  /* Functional Color Assignments */
+  --primary-color: var(--cncf-blue);
+  --secondary-color: var(--cncf-turquoise);
+  --accent-color: var(--cncf-pink);
+  --text-color: var(--cncf-black);
+  --heading-color: var(--cncf-black);
+  --link-color: var(--cncf-blue);
+  --background-color: var(--cncf-cloud-white);
+}
+
+/* Section (Slide) Defaults - Matching Google Slides */
+section {
+  background-color: var(--background-color);
+  color: var(--text-color);
+  font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16pt;
+  font-weight: 500;
+  line-height: 1.3;
+  padding: 60px 80px;
+  width: 1280px;
+  height: 720px;
+}
+
+/* Blue accent bar at top left - Google Slides style */
+section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 150px;
+  height: 8px;
+  background-color: var(--cncf-blue);
+}
+
+/* Headings - Matching Google Slides Typography */
+h1 {
+  color: var(--heading-color);
+  font-size: 26pt;
+  font-weight: 800;  /* Extra Bold */
+  margin-bottom: 0.8em;
+  margin-top: 0.5em;
+}
+
+h2 {
+  color: var(--heading-color);
+  font-size: 26pt;
+  font-weight: 800;  /* Extra Bold */
+  margin-top: 1em;
+  margin-bottom: 0.6em;
+}
+
+h3 {
+  color: var(--heading-color);
+  font-size: 20pt;
+  font-weight: 600;
+  margin-top: 0.8em;
+  margin-bottom: 0.5em;
+}
+
+h4 {
+  color: var(--heading-color);
+  font-size: 16pt;
+  font-weight: 600;
+}
+
+/* Larger body copy */
+.large {
+  font-size: 20pt;
+  font-weight: 500;
+}
+
+/* Normal body copy - default is 16pt Medium (already set) */
+
+/* Small body copy */
+small,
+.small {
+  font-size: 11pt;
+  font-weight: 500;
+}
+
+/* Links */
+a {
+  color: var(--link-color);
+  text-decoration: underline;
+}
+
+a:hover {
+  text-decoration: none;
+}
+
+/* Lists */
+ul, ol {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+
+li {
+  margin-bottom: 0.4em;
+}
+
+/* Code */
+code {
+  background-color: #F5F7FA;
+  color: var(--cncf-gray);
+  padding: 0.2em 0.4em;
+  border-radius: 3px;
+  font-family: 'Consolas', 'Monaco', monospace;
+  font-size: 0.9em;
+}
+
+pre {
+  background-color: #F5F7FA;
+  padding: 1em;
+  border-radius: 4px;
+  overflow-x: auto;
+}
+
+pre code {
+  background-color: transparent;
+  padding: 0;
+}
+
+/* Tables */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+  font-size: 14pt;
+}
+
+th {
+  background-color: var(--primary-color);
+  color: var(--cncf-cloud-white);
+  padding: 0.6em;
+  text-align: left;
+  font-weight: 600;
+}
+
+td {
+  border: 1px solid var(--cncf-light-gray);
+  padding: 0.6em;
+}
+
+tr:nth-child(even) {
+  background-color: #F5F7FA;
+}
+
+/* Cover Slide - Gradient Background */
+section.cover {
+  background: linear-gradient(135deg, var(--cncf-turquoise) 0%, var(--cncf-cyan) 50%, var(--cncf-blue) 100%);
+  color: var(--cncf-cloud-white);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 80px 100px;
+}
+
+section.cover::before {
+  display: none; /* No blue bar on cover */
+}
+
+section.cover h1 {
+  color: var(--cncf-cloud-white);
+  font-size: 48pt;
+  font-weight: 800;
+  margin-bottom: 0.5em;
+}
+
+section.cover p {
+  font-size: 20pt;
+  font-weight: 500;
+  color: var(--cncf-cloud-white);
+}
+
+/* Title Slide - White Background with Logo */
+section.title {
+  background-color: var(--cncf-cloud-white);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 80px 100px;
+}
+
+section.title h1 {
+  font-size: 48pt;
+  font-weight: 800;
+  margin-bottom: 0.5em;
+}
+
+section.title p {
+  font-size: 20pt;
+  font-weight: 500;
+}
+
+/* Footer - Page numbers (Google Slides style) */
+section::after {
+  content: attr(data-marpit-pagination);
+  position: absolute;
+  bottom: 30px;
+  right: 80px;
+  font-size: 11pt;
+  font-weight: 500;
+  color: var(--cncf-gray);
+}
+
+/* No footer on cover/title slides */
+section.cover::after,
+section.title::after {
+  display: none;
+}
+
+/* Header area for CNCF logo */
+section header {
+  position: absolute;
+  top: 30px;
+  left: 80px;
+  height: 40px;
+}
+
+/* Images */
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1em auto;
+}
+
+/* Emphasis */
+strong {
+  font-weight: 700;
+}
+
+em {
+  font-style: italic;
+}
+
+/* Two-column layout */
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2em;
+}
+
+.columns-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1.5em;
+}
+
+/* Bullet points with proper spacing */
+ul li,
+ol li {
+  line-height: 1.3;
+}
+
+/* Blockquotes */
+blockquote {
+  border-left: 4px solid var(--cncf-blue);
+  padding-left: 1em;
+  margin-left: 0;
+  font-style: italic;
+  color: var(--cncf-gray);
+}
+
+/* Section backgrounds */
+section.lead {
+  background-color: var(--primary-color);
+  color: var(--cncf-cloud-white);
+}
+
+section.lead::before {
+  background-color: var(--cncf-cloud-white);
+}
+
+section.lead h1,
+section.lead h2,
+section.lead h3 {
+  color: var(--cncf-cloud-white);
+}
+
+/* Highlight boxes */
+.highlight {
+  background-color: #E3F2FD;
+  border-left: 4px solid var(--cncf-blue);
+  padding: 1em;
+  margin: 1em 0;
+}
+
+.warning {
+  background-color: #FFF3E0;
+  border-left: 4px solid #FF9800;
+  padding: 1em;
+  margin: 1em 0;
+}
+
+.success {
+  background-color: #E8F5E9;
+  border-left: 4px solid #4CAF50;
+  padding: 1em;
+  margin: 1em 0;
+}

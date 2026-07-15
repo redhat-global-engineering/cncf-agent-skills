@@ -1,0 +1,7 @@
+level: incubation
+description: >-
+  HAMi incubation application (cncf/toc#1775). Completed application with
+  all triage items present — tests full bootstrap flow: triage passes,
+  fork branch created, draft DD from template, checklist prepared.
+expected_triage: complete
+expected_slug: hami

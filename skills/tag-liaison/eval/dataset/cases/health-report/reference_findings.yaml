@@ -1,0 +1,18 @@
+# Expected health report structure
+# No specific findings — validates report completeness and structure
+expected_sections:
+  - "Summary"
+  - "Total open"
+  - "Active"
+  - "Stale"
+  - "Unassigned"
+  - "By TAG"
+  - "TAG Security and Compliance"
+  - "TAG Developer Experience"
+
+expected_tags_covered:
+  - "tag/security-and-compliance"
+  - "tag/developer-experience"
+  - "tag/operational-resilience"
+  - "tag/infrastructure"
+  - "tag/workloads-foundation"
